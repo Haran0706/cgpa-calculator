@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CGPA & Class Rank Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-hover: #4f46e5;
+            --danger: #ef4444;
+            --success: #10b981;
+            --gold: #fbbf24;
+            --silver: #cbd5e1;
+            --bronze: #b45309;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Ambient Background */
+        .ambient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            z-index: -1;
+            background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent 40%),
+                radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.15), transparent 40%);
+        }
+
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.5;
+            animation: float 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .blob-1 {
+            top: -10%;
+            right: -5%;
+            width: 50vw;
+            height: 50vw;
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 50%;
+        }
+
+        .blob-2 {
+            bottom: -10%;
+            left: -5%;
+            width: 40vw;
+            height: 40vw;
+            background: rgba(16, 185, 129, 0.2);
+            border-radius: 50%;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(-5%, 5%) scale(1.05);
+            }
+
+            100% {
+                transform: translate(5%, -5%) scale(0.95);
+            }
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #fff;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        ::placeholder {
+            color: #475569;
+        }
+
+        /* Semesters Section */
+        .semesters-container {
+            margin-top: 1rem;
+            max-height: 40vh;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .semesters-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .semesters-container::-webkit-scrollbar-thumb {
+            background-color: var(--card-border);
+            border-radius: 3px;
+        }
+
+        .semester-row {
+            display: grid;
+            grid-template-columns: 2fr 2fr auto;
+            gap: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            align-items: end;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .semester-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            width: 100%;
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.39);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.23);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-icon {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border-radius: 0.5rem;
+        }
+
+        .btn-icon:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Live Preview */
+        .live-preview {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 1rem;
+            border-radius: 1rem;
+            margin: 1.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .live-stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        /* Leaderboard Table */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--card-border);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tbody tr {
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+
+        .rank-1 .rank-badge {
+            background: rgba(251, 191, 36, 0.2);
+            color: var(--gold);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+
+        .rank-2 .rank-badge {
+            background: rgba(203, 213, 225, 0.2);
+            color: var(--silver);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .rank-3 .rank-badge {
+            background: rgba(180, 83, 9, 0.2);
+            color: var(--bronze);
+            border: 1px solid rgba(180, 83, 9, 0.5);
+        }
+
+        .cgpa-highlight {
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .delete-student {
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .delete-student:hover {
+            color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <a href="gpa_calculator.html" class="nav-link"
+                style="position: absolute; right: 0; top: 1.5rem; text-decoration: none; color: var(--text-secondary); display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; transition: color 0.2s;">
+                <i class="fa-solid fa-calculator"></i> Semester GPA Calculator
+            </a>
+            <h1>CGPA & Class Rank Calculator</h1>
+            <p>Calculate individual CGPAs and generate a live class leaderboard</p>
+        </header>
+
+        <main>
+            <!-- Add Student Section -->
+            <div class="card add-student-card">
+                <h2><i class="fa-solid fa-user-plus"></i> Add Student</h2>
+                <form id="student-form">
+                    <div class="form-group">
+                        <label for="student-name">Student Name / Roll Number</label>
+                        <input type="text" id="student-name" placeholder="e.g. Haran" required autocomplete="off">
+                    </div>
+
+                    <div class="semester-header">
+                        <label>Semester Records</label>
+                        <button type="button" class="btn btn-secondary" onclick="addSemesterRow()">
+                            <i class="fa-solid fa-plus"></i> Add Sem
+                        </button>
+                    </div>
+
+                    <div class="semesters-container" id="semesters-container">
+                        <!-- Semester rows injected via JS -->
+                    </div>
+
+                    <div class="live-preview">
+                        <div class="live-stat">
+                            <span class="stat-label">Total Credits</span>
+                            <span class="stat-value" id="preview-credits">0</span>
+                        </div>
+                        <div class="live-stat" style="align-items: flex-end;">
+                            <span class="stat-label">Current CGPA</span>
+                            <span class="stat-value" id="preview-cgpa">0.00</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-trophy"></i> Add to Leaderboard
+                    </button>
+                </form>
+            </div>
+
+            <!-- Leaderboard Section -->
+            <div class="card leaderboard-card">
+                <h2><i class="fa-solid fa-ranking-star"></i> Class Leaderboard</h2>
+                <div class="table-container">
+                    <table id="leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student Name</th>
+                                <th>CGPA</th>
+                                <th>Credits</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body">
+                            <!-- Leaderboard injected via JS -->
+                            <tr>
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <i class="fa-solid fa-users-slash"></i>
+                                        <p>No students added yet. Add a student to start ranking!</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // State
+        let students = JSON.parse(localStorage.getItem('cgpaStudents')) || [];
+        let semesterCount = 0;
+
+        function saveStudents() {
+            localStorage.setItem('cgpaStudents', JSON.stringify(students));
+        }
+
+        // DOM Elements
+        const form = document.getElementById('student-form');
+        const container = document.getElementById('semesters-container');
+        const previewCgpa = document.getElementById('preview-cgpa');
+        const previewCredits = document.getElementById('preview-credits');
+        const leaderboardBody = document.getElementById('leaderboard-body');
+
+        // Initialize with one semester row
+        document.addEventListener('DOMContentLoaded', () => {
+            addSemesterRow();
+
+            // Listen for input changes to update live preview
+            form.addEventListener('input', updateLivePreview);
+
+            // Render leaderboard from local storage
+            renderLeaderboard();
+        });
+
+        // Add a new semester row
+        function addSemesterRow() {
+            semesterCount++;
+            const id = Date.now();
+
+            const row = document.createElement('div');
+            row.className = 'semester-row';
+            row.id = `sem-row-${id}`;
+            row.dataset.id = id;
+
+            row.innerHTML = `
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>GPA (0-10)</label>
+                    <input type="number" class="sem-gpa" step="0.01" min="0" max="10" placeholder="e.g. 8.5" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Credits</label>
+                    <input type="number" class="sem-credits" step="0.5" min="0.5" placeholder="e.g. 20" required>
+                </div>
+                <button type="button" class="btn btn-icon" onclick="removeSemesterRow(${id})" title="Remove">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            `;
+
+            container.appendChild(row);
+
+            // If only one row, disable its delete button
+            updateDeleteButtons();
+        }
+
+        // Remove a semester row
+        function removeSemesterRow(id) {
+            const rows = document.querySelectorAll('.semester-row');
+            if (rows.length > 1) {
+                const row = document.getElementById(`sem-row-${id}`);
+                row.remove();
+                updateDeleteButtons();
+                updateLivePreview();
+            } else {
+                alert("You need at least one semester record.");
+            }
+        }
+
+        // Update delete buttons visibility based on count
+        function updateDeleteButtons() {
+            const btns = document.querySelectorAll('.semester-row .btn-icon');
+            if (btns.length === 1) {
+                btns[0].style.opacity = '0.3';
+                btns[0].style.pointerEvents = 'none';
+            } else {
+                btns.forEach(btn => {
+                    btn.style.opacity = '1';
+                    btn.style.pointerEvents = 'auto';
+                });
+            }
+        }
+
+        // Calculate CGPA and update preview
+        function calculateCurrentCGPA() {
+            const gpaInputs = document.querySelectorAll('.sem-gpa');
+            const creditInputs = document.querySelectorAll('.sem-credits');
+
+            let totalWeightedPoints = 0;
+            let totalCredits = 0;
+
+            for (let i = 0; i < gpaInputs.length; i++) {
+                const gpa = parseFloat(gpaInputs[i].value);
+                const credits = parseFloat(creditInputs[i].value);
+
+                if (!isNaN(gpa) && !isNaN(credits)) {
+                    totalWeightedPoints += (gpa * credits);
+                    totalCredits += credits;
+                }
+            }
+
+            const cgpa = totalCredits > 0 ? (totalWeightedPoints / totalCredits) : 0;
+            return { cgpa, totalCredits };
+        }
+
+        function updateLivePreview() {
+            const { cgpa, totalCredits } = calculateCurrentCGPA();
+            previewCredits.textContent = totalCredits.toString();
+            previewCgpa.textContent = cgpa.toFixed(2);
+        }
+
+        // Handle Form Submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nameInput = document.getElementById('student-name');
+            const name = nameInput.value.trim();
+
+            const { cgpa, totalCredits } = calculateCurrentCGPA();
+
+            if (totalCredits === 0) {
+                alert("Please valid enter semester details.");
+                return;
+            }
+
+            // Add student to array
+            const newStudent = {
+                id: Date.now(),
+                name: name,
+                cgpa: cgpa,
+                credits: totalCredits,
+                timestamp: new Date().getTime()
+            };
+
+            // Send data to Google Sheets via Web App URL
+            // REPLACE THIS URL WITH YOUR GOOGLE APPS SCRIPT WEB APP URL
+            const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzn__w717SOmMtygTw1yt8KFqXmJIZ83dFXdisRVua9t_v_DnIJdJJ4yCP32k2IaGr7/exec';
+
+            if (GOOGLE_SCRIPT_URL !== 'https://script.google.com/macros/s/AKfycbzn__w717SOmMtygTw1yt8KFqXmJIZ83dFXdisRVua9t_v_DnIJdJJ4yCP32k2IaGr7/exec') {
+                try {
+                    // We use text/plain to avoid CORS preflight issues with Google Apps Script
+                    const response = await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8',
+                        },
+                        body: JSON.stringify({
+                            name: name,
+                            cgpa: cgpa,
+                            credits: totalCredits
+                        })
+                    });
+
+                    if (!response.ok) {
+                        console.error('Failed to save data to Google Sheets');
+                    } else {
+                        console.log('Successfully saved to Google Sheets');
+                    }
+                } catch (error) {
+                    console.error('Error connecting to Google Sheets:', error);
+                }
+            } else {
+                console.log('Google Script URL not configured. Data only saved locally.');
+            }
+
+            students.push(newStudent);
+            saveStudents();
+
+            // Reset form
+            nameInput.value = '';
+            container.innerHTML = '';
+            addSemesterRow();
+            updateLivePreview();
+            nameInput.focus();
+
+            // Update leaderboard
+            renderLeaderboard();
+        });
+
+        // Delete Student from Leaderboard
+        window.deleteStudent = function (id) {
+            students = students.filter(s => s.id !== id);
+            saveStudents();
+            renderLeaderboard();
+        };
+
+        // Render Leaderboard Table
+        function renderLeaderboard() {
+            if (students.length === 0) {
+                leaderboardBody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-users-slash"></i>
+                                <p>No students added yet. Add a student to start ranking!</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Sort students by CGPA (descending), then by Credits (descending), then by timestamp (ascending)
+            const sortedStudents = [...students].sort((a, b) => {
+                if (b.cgpa !== a.cgpa) return b.cgpa - a.cgpa;
+                if (b.credits !== a.credits) return b.credits - a.credits;
+                return a.timestamp - b.timestamp;
+            });
+
+            leaderboardBody.innerHTML = '';
+
+            sortedStudents.forEach((student, index) => {
+                const rank = index + 1;
+                const tr = document.createElement('tr');
+
+                // Add medal classes for top 3
+                if (rank <= 3) {
+                    tr.className = `rank-${rank}`;
+                }
+
+                tr.innerHTML = `
+                    <td><span class="rank-badge">${rank}</span></td>
+                    <td style="font-weight: 500;">${student.name}</td>
+                    <td class="cgpa-highlight">${student.cgpa.toFixed(2)}</td>
+                    <td>${student.credits}</td>
+                    <td>
+                        <i class="fa-solid fa-trash delete-student" onclick="deleteStudent(${student.id})" title="Remove Student"></i>
+                    </td>
+                `;
+
+                leaderboardBody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+
+</html>
